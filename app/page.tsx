@@ -1,65 +1,124 @@
-import Image from "next/image";
-
+'use client'
+import { useEffect, useState } from "react";
+type Todo={
+   id:number;
+   text:string;
+   completed:boolean;
+}
 export default function Home() {
+  const [todos,setTodos]=useState<Todo[]>([])
+  const [input,setInput]=useState("");
+
+  useEffect(()=>{
+    const saved=localStorage.getItem('todos')
+    if(saved){
+      setTodos(JSON.parse(saved))
+    }
+  },[])
+   
+  useEffect(()=>{
+    localStorage.setItem("todos",JSON.stringify(todos))
+  },[todos]);
+
+  const addTodo=()=>{
+     if(!input) return 
+     const newTodo:Todo={
+      id:Date.now(),
+      text:input,
+      completed:false
+     }
+     setTodos((prev)=>[...prev,newTodo])
+     setInput("");
+  }
+
+
+  const deleteTodo = (id: number) => {
+    setTodos((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  //more tha one todo completed at a time
+  // const toggleTodo = (id: number) => {
+  //   setTodos((prev) =>
+  //     prev.map((t) =>
+  //       t.id === id ? { ...t, completed: !t.completed } : t
+  //     )
+  //   );
+  // };
+
+
+
+  // Only ONE todo can be completed at a time
+  const toggleTodo = (id: number) => {
+    setTodos((prev) =>
+      prev.map((t) => {
+        if (t.id === id) {
+          return { ...t, completed: !t.completed };
+        }
+        return { ...t, completed: false };
+      })
+    );
+  };
+
+  const Total=todos.length;
+  const completed=todos.filter((t)=>t.completed).length
+  const pending=Total-completed
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-4">
+         <h1 className="text-4xl font-medium text-center">Todo App</h1>
+       {/*  input */}
+         <div className="flex gap-2 mb-4 mt-3 ">
+          <input
+            value={input}
+            placeholder="enter todo"
+            onChange={(e)=>setInput(e.target.value)}
+            className="flex-1 border rounded-lg p-2 "
+          />
+          <button onClick={addTodo}
+              className="bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Add
+          </button>
+         </div>
+         {/* counts */}
+         <div className="flex justify-between text-gray-600 text-sm">
+          <span>Total:{Total}</span>
+          <span>completed:{completed}</span>
+          <span>pending:{pending}</span>
+         </div>
+          {/* map todos */}
+          <ul className="space-y-2">
+          {todos.map((todo) => (
+            <li
+              key={todo.id}
+              className="flex items-center gap-2 bg-gray-50 border rounded-lg px-3 py-2"
+            >
+              <input
+                type="checkbox"
+                checked={todo.completed}
+                onChange={() => toggleTodo(todo.id)}
+                className="h-4 w-4"
+              />
+              <span
+                className={`flex-1 ${
+                  todo.completed
+                    ? "line-through text-gray-400"
+                    : "text-gray-800"
+                }`}
+              >
+                {todo.text}
+              </span>
+              <button
+                onClick={() => deleteTodo(todo.id)}
+                className="text-red-500 hover:text-red-700 text-sm"
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+
         </div>
       </main>
-    </div>
   );
 }
